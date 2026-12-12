@@ -5,3 +5,4 @@ file = west.yml
 [zephyr]
 base = zephyr
 
+# vim: se ft=config :

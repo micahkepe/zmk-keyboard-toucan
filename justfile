@@ -15,7 +15,7 @@ init:
 left:
     west build -p auto -s zmk/app -d {{ build_dir }}/left -b {{ board }} -S studio-rpc-usb-uart -- \
         -DZMK_CONFIG="{{ justfile_directory() }}/config" \
-        -DZMK_EXTRA_MODULES="{{ justfile_directory() }}" \
+        -DBOARD_ROOT="{{ justfile_directory() }}" \
         -DSHIELD="toucan_left rgbled_adapter nice_view_gem" \
         -DCONFIG_ZMK_STUDIO=y
     cp {{ build_dir }}/left/zephyr/zmk.uf2 {{ build_dir }}/toucan_left.uf2
@@ -24,7 +24,7 @@ left:
 right:
     west build -p auto -s zmk/app -d {{ build_dir }}/right -b {{ board }} -- \
         -DZMK_CONFIG="{{ justfile_directory() }}/config" \
-        -DZMK_EXTRA_MODULES="{{ justfile_directory() }}" \
+        -DBOARD_ROOT="{{ justfile_directory() }}" \
         -DSHIELD="toucan_right rgbled_adapter"
     cp {{ build_dir }}/right/zephyr/zmk.uf2 {{ build_dir }}/toucan_right.uf2
 
