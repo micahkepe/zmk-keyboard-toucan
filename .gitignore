@@ -5,3 +5,7 @@ zmk-rgbled-widget/
 zephyr/
 !zephyr/module.yml
 zmk
+
+# local builds / dev shell
+build/
+.direnv/
