@@ -7,7 +7,8 @@ with an aggressive stagger on the pinky columns.
 ## Quickstart
 
 ```bash
-uvx west init -l config && uvx west update
+just flash left
+just flash right
 ```
 
 ## License
