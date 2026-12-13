@@ -1,0 +1,13 @@
+# clangd setup for the Zephyr/ZMK C sources (display widgets, trackpad driver).
+# Uses build/compile_commands.json, merged from both halves by `just compdb`
+# (run automatically by `just build`).
+CompileFlags:
+  CompilationDatabase: build
+  # GCC-only flags clang doesn't understand.
+  Remove:
+    - -fno-reorder-functions
+    - -fno-freestanding
+    - -mfp16-format=*
+    - -fno-printf-return-value
+    - -specs=*
+    - --specs=*

@@ -72,6 +72,7 @@
 
             # Editor tooling
             dts-lsp
+            clang-tools # clangd + clang-format (style: .clang-format, copied from ZMK)
             just
             tio # serial console for USB logging builds (`just log`)
           ];

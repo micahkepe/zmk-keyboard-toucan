@@ -54,7 +54,23 @@ reset:
     cp {{ build_dir }}/reset/zephyr/zmk.uf2 {{ build_dir }}/settings_reset.uf2
 
 # Build both halves
-build: left right
+build: left right compdb
+
+# Merge left + right compile databases into build/compile_commands.json for clangd
+compdb:
+    #!/usr/bin/env python3
+    import json, pathlib
+    out, seen = [], set()
+    for half in ("left", "right"):  # left first: it wins for shared files
+        db = pathlib.Path("{{ build_dir }}") / half / "compile_commands.json"
+        if not db.exists():
+            continue
+        for entry in json.loads(db.read_text()):
+            if entry["file"] not in seen:
+                seen.add(entry["file"])
+                out.append(entry)
+    pathlib.Path("{{ build_dir }}/compile_commands.json").write_text(json.dumps(out, indent=1))
+    print(f"wrote {{ build_dir }}/compile_commands.json ({len(out)} files)")
 
 # Copy a built half to a XIAO in bootloader mode (double-tap reset)
 [arg("side", pattern="left|right|right-debug", help="which half to flash")]
