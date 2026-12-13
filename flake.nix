@@ -73,6 +73,7 @@
             # Editor tooling
             dts-lsp
             just
+            tio # serial console for USB logging builds (`just log`)
           ];
 
           # Use the nixpkgs arm toolchain instead of downloading the Zephyr SDK.
