@@ -34,4 +34,12 @@ static void draw_level(lv_obj_t *canvas, const struct status_state *state) {
 
 void draw_battery_status(lv_obj_t *canvas, const struct status_state *state) {
     draw_level(canvas, state);
+
+    // `charging` = this (left/central) half has USB power; set in screen.c.
+    // The battery image (drawn at 8,10) leaves its top-right empty above the bar.
+    if (state->charging) {
+        lv_draw_img_dsc_t img_dsc;
+        lv_draw_img_dsc_init(&img_dsc);
+        lv_canvas_draw_img(canvas, 25, 10, &bolt, &img_dsc);
+    }
 }

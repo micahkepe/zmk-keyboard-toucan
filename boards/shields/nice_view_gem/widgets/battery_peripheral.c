@@ -1,6 +1,5 @@
-#include <zephyr/kernel.h>
 #include "battery_peripheral.h"
-#include "../assets/custom_fonts.h"
+#include <zephyr/kernel.h>
 
 LV_IMG_DECLARE(bolt);
 LV_IMG_DECLARE(r_battery_100);
@@ -9,7 +8,6 @@ LV_IMG_DECLARE(r_battery_75);
 LV_IMG_DECLARE(r_battery_50);
 LV_IMG_DECLARE(r_battery_25);
 LV_IMG_DECLARE(r_battery_10);
-
 
 static void draw_level_peripheral(lv_obj_t *canvas, const struct status_state *state) {
     lv_draw_img_dsc_t img_dsc_r;
@@ -33,4 +31,12 @@ static void draw_level_peripheral(lv_obj_t *canvas, const struct status_state *s
 
 void draw_battery_peripheral_status(lv_obj_t *canvas, const struct status_state *state) {
     draw_level_peripheral(canvas, state);
+
+    // charging_p = right half's charge pin, forwarded as a phantom key (screen.c).
+    // The battery image (drawn at 80,10) leaves its top-right empty above the bar.
+    if (state->charging_p) {
+        lv_draw_img_dsc_t img_dsc;
+        lv_draw_img_dsc_init(&img_dsc);
+        lv_canvas_draw_img(canvas, 97, 10, &bolt, &img_dsc);
+    }
 }

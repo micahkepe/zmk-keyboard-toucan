@@ -10,6 +10,40 @@
     col-offset = <6>;
 };
 
+/ {
+    chosen {
+        zmk,kscan = &kscan_composite;
+    };
+
+    // XIAO nRF52840 charge status: P0.17 is low while charging, high when not
+    // charging or full (https://wiki.seeedstudio.com/XIAO_BLE/). Reported as a
+    // "key" so the state reaches the central over the normal split link.
+    kscan_charging: kscan_charging {
+        compatible = "zmk,kscan-gpio-direct";
+        input-gpios = <&gpio0 17 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        debounce-press-ms = <50>;
+        debounce-release-ms = <50>;
+    };
+
+    kscan_composite: kscan_composite {
+        compatible = "zmk,kscan-composite";
+        rows = <4>;
+        columns = <6>;
+
+        matrix {
+            kscan = <&kscan0>;
+        };
+
+        // Local (3,5) -> global RC(3,11) after default_transform's col-offset 6.
+        // The right matrix has no switch at row 3, col 5.
+        charging {
+            kscan = <&kscan_charging>;
+            row-offset = <3>;
+            col-offset = <5>;
+        };
+    };
+};
+
 &kscan0 {
     col-gpios
     = <&gpio1 12 GPIO_ACTIVE_HIGH>

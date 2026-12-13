@@ -10,6 +10,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/layer_state_changed.h>
+#include <zmk/events/position_state_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
 #include <zmk/events/wpm_state_changed.h>
 #include <zmk/battery.h>
@@ -97,10 +98,8 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 // R
 static void set_battery_peripheral_status(struct zmk_widget_screen *widget,
                                struct battery_peripheral_status_state state) {
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-    widget->state.charging_p = state.usb_present;
-#endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
-
+    // charging_p is set by the peripheral charging listener below, not from
+    // this half's USB state (which says nothing about the other half).
     uint8_t level;
     zmk_split_central_get_peripheral_battery_level(0, &level);
 
@@ -120,9 +119,6 @@ static struct battery_peripheral_status_state battery_peripheral_status_get_stat
 
     return (struct battery_peripheral_status_state){
         .level = ev->state_of_charge,
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-        .usb_present = zmk_usb_is_powered(),
-#endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
     };
 }
 
@@ -130,6 +126,44 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_peripheral_status, struct battery_per
                             battery_peripheral_status_update_cb, battery_peripheral_status_get_state);
 
 ZMK_SUBSCRIPTION(widget_battery_peripheral_status, zmk_peripheral_battery_state_changed);
+
+/**
+ * Peripheral charging
+ *
+ * ZMK v0.3 split only forwards key positions, input events and battery level, so
+ * the right half reports its charge-status pin as a phantom key at this position
+ * (see boards/shields/toucan/toucan.dtsi and toucan_right.overlay). The split
+ * central releases all peripheral positions on disconnect, which clears this.
+ **/
+#define PERIPHERAL_CHARGING_POSITION 42
+
+static atomic_t peripheral_charging;
+
+static void peripheral_charging_work_cb(struct k_work *work) {
+    struct zmk_widget_screen *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        widget->state.charging_p = atomic_get(&peripheral_charging);
+        draw_top(widget->obj, widget->cbuf, &widget->state);
+    }
+}
+
+static K_WORK_DEFINE(peripheral_charging_work, peripheral_charging_work_cb);
+
+static int peripheral_charging_listener(const zmk_event_t *eh) {
+    const struct zmk_position_state_changed *ev = as_zmk_position_state_changed(eh);
+    if (ev == NULL || ev->position != PERIPHERAL_CHARGING_POSITION) {
+        return ZMK_EV_EVENT_BUBBLE;
+    }
+    // atomic_set returns the old value: only redraw on an actual change.
+    if (atomic_set(&peripheral_charging, ev->state) != ev->state &&
+        zmk_display_is_initialized()) {
+        k_work_submit_to_queue(zmk_display_work_q(), &peripheral_charging_work);
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(widget_peripheral_charging, peripheral_charging_listener);
+ZMK_SUBSCRIPTION(widget_peripheral_charging, zmk_position_state_changed);
 
 /**
  * Layer status
