@@ -5,13 +5,20 @@ set default-list
 build_dir := "build"
 board := "seeeduino_xiao_ble"
 
+# Format C files.
+[group("dev")]
+fmt:
+    clang-format -i $(fd --extension c --hidden)
+
 # Fetch/refresh ZMK, Zephyr and modules pinned in config/west.yml
+[group("dev")]
 init:
     [ -d .west ] || west init -l config
     west update --fetch-opt=--filter=tree:0
     west zephyr-export
 
 # Build the left (central) half: display + ZMK Studio over USB
+[group("flashing")]
 left:
     west build -p auto -s zmk/app -d {{ build_dir }}/left -b {{ board }} -S studio-rpc-usb-uart -- \
         -DZMK_CONFIG="{{ justfile_directory() }}/config" \
@@ -21,6 +28,7 @@ left:
     cp {{ build_dir }}/left/zephyr/zmk.uf2 {{ build_dir }}/toucan_left.uf2
 
 # Build the right (peripheral) half: trackpad
+[group("flashing")]
 right:
     west build -p auto -s zmk/app -d {{ build_dir }}/right -b {{ board }} -- \
         -DZMK_CONFIG="{{ justfile_directory() }}/config" \
@@ -31,6 +39,7 @@ right:
 # Right half with USB logging + trackpad driver debug logs.
 #
 # Flash with `just flash right-debug`.
+[group("debug")]
 right-debug:
     west build -p auto -s zmk/app -d {{ build_dir }}/right-debug -b {{ board }} -S zmk-usb-logging -- \
         -DZMK_CONFIG="{{ justfile_directory() }}/config" \
@@ -41,6 +50,7 @@ right-debug:
     cp {{ build_dir }}/right-debug/zephyr/zmk.uf2 {{ build_dir }}/toucan_right-debug.uf2
 
 # Tail USB logs from a half running a logging build (Ctrl-t q to quit)
+[group("debug")]
 log:
     mkdir -p {{ build_dir }}/logs
     # `latest` = most recently attached port; tio reconnects across board resets.
@@ -49,14 +59,17 @@ log:
         --timestamp --log --log-directory {{ build_dir }}/logs
 
 # Build the settings reset firmware
+[group("flashing")]
 reset:
     west build -p auto -s zmk/app -d {{ build_dir }}/reset -b {{ board }} -- -DSHIELD=settings_reset
     cp {{ build_dir }}/reset/zephyr/zmk.uf2 {{ build_dir }}/settings_reset.uf2
 
 # Build both halves
+[group("dev")]
 build: left right compdb
 
 # Merge left + right compile databases into build/compile_commands.json for clangd
+[group("dev")]
 compdb:
     #!/usr/bin/env python3
     import json, pathlib
@@ -74,6 +87,7 @@ compdb:
 
 # Copy a built half to a XIAO in bootloader mode (double-tap reset)
 [arg("side", pattern="left|right|right-debug", help="which half to flash")]
+[group("flashing")]
 flash side:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -96,5 +110,6 @@ flash side:
     exit 1
 
 # Tidy up.
+[group("dev")]
 clean:
     rm -rf {{ build_dir }}
