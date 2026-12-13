@@ -97,7 +97,7 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 
 // R
 static void set_battery_peripheral_status(struct zmk_widget_screen *widget,
-                               struct battery_peripheral_status_state state) {
+                                          struct battery_peripheral_status_state state) {
     // charging_p is set by the peripheral charging listener below, not from
     // this half's USB state (which says nothing about the other half).
     uint8_t level;
@@ -110,20 +110,25 @@ static void set_battery_peripheral_status(struct zmk_widget_screen *widget,
 static void battery_peripheral_status_update_cb(struct battery_peripheral_status_state state) {
     struct zmk_widget_screen *widget;
 
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_battery_peripheral_status(widget, state); }
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        set_battery_peripheral_status(widget, state);
+    }
 }
 
-static struct battery_peripheral_status_state battery_peripheral_status_get_state(const zmk_event_t *eh) {
-    const struct zmk_peripheral_battery_state_changed *ev = as_zmk_peripheral_battery_state_changed(eh);
-
+static struct battery_peripheral_status_state
+battery_peripheral_status_get_state(const zmk_event_t *eh) {
+    const struct zmk_peripheral_battery_state_changed *ev =
+        as_zmk_peripheral_battery_state_changed(eh);
 
     return (struct battery_peripheral_status_state){
         .level = ev->state_of_charge,
     };
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_peripheral_status, struct battery_peripheral_status_state,
-                            battery_peripheral_status_update_cb, battery_peripheral_status_get_state);
+ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_peripheral_status,
+                            struct battery_peripheral_status_state,
+                            battery_peripheral_status_update_cb,
+                            battery_peripheral_status_get_state);
 
 ZMK_SUBSCRIPTION(widget_battery_peripheral_status, zmk_peripheral_battery_state_changed);
 
@@ -155,8 +160,7 @@ static int peripheral_charging_listener(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
     // atomic_set returns the old value: only redraw on an actual change.
-    if (atomic_set(&peripheral_charging, ev->state) != ev->state &&
-        zmk_display_is_initialized()) {
+    if (atomic_set(&peripheral_charging, ev->state) != ev->state && zmk_display_is_initialized()) {
         k_work_submit_to_queue(zmk_display_work_q(), &peripheral_charging_work);
     }
     return ZMK_EV_EVENT_BUBBLE;
@@ -181,9 +185,7 @@ static void layer_status_update_cb(struct layer_status_state state) {
 
 static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
     uint8_t index = zmk_keymap_highest_layer_active();
-    return (struct layer_status_state) {
-        .index = index
-    };
+    return (struct layer_status_state){.index = index};
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, layer_status_update_cb,
@@ -250,8 +252,9 @@ static int display_activity_event_handler(const zmk_event_t *eh) {
     switch (ev->state) {
     case ZMK_ACTIVITY_ACTIVE:
         set_sleep_screen_active(false);
-        // No need to force a redraw, it will happen automatically if really coming back from sleep (ACTIVE also comes after IDLE)
-        //force_redraw_all_widgets();
+        // No need to force a redraw, it will happen automatically if really coming back from sleep
+        // (ACTIVE also comes after IDLE)
+        // force_redraw_all_widgets();
         break;
     case ZMK_ACTIVITY_SLEEP:
         set_sleep_screen_active(true);
@@ -292,4 +295,3 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 }
 
 lv_obj_t *zmk_widget_screen_obj(struct zmk_widget_screen *widget) { return widget->obj; }
-
