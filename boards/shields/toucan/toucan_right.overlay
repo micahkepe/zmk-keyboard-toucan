@@ -29,6 +29,10 @@
         compatible = "zmk,kscan-composite";
         rows = <4>;
         columns = <6>;
+        // Required for deep sleep: ZMK only enables wake on the chosen kscan, and
+        // the composite then forwards it to children that are wakeup-capable
+        // (kscan0, the matrix). kscan_charging is not, so it never wakes the board.
+        wakeup-source;
 
         matrix {
             kscan = <&kscan0>;
